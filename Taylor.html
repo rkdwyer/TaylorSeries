@@ -6,10 +6,10 @@
     <title>Taylor Series Match Game</title>
     <!-- Load Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Load KaTeX CSS for beautiful math rendering - FIXED integrity attribute -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" xintegrity="sha384-Gvrq3rQd9d6w7jF0f0G0e5wK6tQ8z4z9pD5e5vWlP5F4a6Q8z4z9w2y3c" crossorigin="anonymous">
-    <!-- Load KaTeX JS - FIXED integrity attribute and added defer -->
-    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js" xintegrity="sha384-Yx7X8m6l/gP9X6g7l4z3d9W7k/g4z3e4z9pD5e5vWlP5F4a6Q8x3g7f0J7t4z9w2y3c" crossorigin="anonymous"></script>
+    <!-- Load KaTeX CSS for beautiful math rendering (Removed integrity for better embed compatibility) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <!-- Load KaTeX JS (Removed integrity for better embed compatibility) -->
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -75,10 +75,10 @@
 <body class="bg-gray-100 font-sans min-h-screen p-4 sm:p-8">
 
     <div class="max-w-6xl mx-auto">
-        <h1 class="text-4xl font-extrabold text-gray-900 mb-2 text-center">Taylor Series Match-Up</h1>
-        <p class="text-lg text-gray-600 mb-8 text-center">Drag the series from the left column to its corresponding function or value on the right. (Series is centered at a=0 unless specified.)</p>
+        <h1 class="text-4xl font-extrabold text-gray-900 mb-2 text-center">Taylor Series Match-Up Challenge</h1>
+        <p class="text-lg text-gray-600 mb-8 text-center">Drag the series from the left column to its corresponding function or value on the right. (A random subset is selected each game.)</p>
 
-        <div id="game-container" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div id="game-container" class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <!-- Series Column (Draggable) -->
             <div id="series-column" class="p-4 bg-white rounded-xl shadow-lg">
                 <h2 class="text-2xl font-bold text-red-600 mb-4 border-b pb-2">Series (Drag)</h2>
@@ -107,53 +107,67 @@
             <div class="bg-white p-8 rounded-xl shadow-2xl text-center max-w-lg w-full transform transition-transform duration-300 scale-100">
                 <div class="text-6xl mb-4">🎉</div>
                 <h2 class="text-3xl font-bold text-green-600 mb-2">Congratulations!</h2>
-                <p class="text-xl text-gray-700 mb-6">You have mastered the Maclaurin and Taylor Series!</p>
+                <p class="text-xl text-gray-700 mb-6">You have mastered this set of Maclaurin and Taylor Series!</p>
                 <button onclick="resetGame()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-lg">Play Again</button>
             </div>
         </div>
     </div>
 
     <script>
-        // --- Game Data ---
-        const SERIES_PAIRS = [
-            // Series 1: Maclaurin for cos(x)
-            { id: 1, series: "\\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n}}{(2n)!}", correctTargetId: 'A' },
-            // Series 2: Maclaurin for e^x
-            { id: 2, series: "\\sum_{n=0}^{\\infty} \\frac{x^n}{n!}", correctTargetId: 'B' },
-            // Series 3: Maclaurin for 1/(1-x) (Geometric Series)
-            { id: 3, series: "\\sum_{n=0}^{\\infty} x^n", correctTargetId: 'C' },
-            // Series 4: Maclaurin for ln(1+x)
-            { id: 4, series: "\\sum_{n=1}^{\\infty} \\frac{(-1)^{n-1} x^n}{n}", correctTargetId: 'D' },
-            // Series 5: Maclaurin for cos(x) evaluated at x = \pi (Value) - FIXED FOR CLARITY
-            { id: 5, series: "1 - \\frac{\\pi^2}{2!} + \\frac{\\pi^4}{4!} - \\frac{\\pi^6}{6!} + \\dots", correctTargetId: 'E' },
-            // Series 6: Taylor Series for 1/(2-x) centered at a=1
-            { id: 6, series: "\\sum_{n=0}^{\\infty} (x-1)^n", correctTargetId: 'F' },
-        ];
+        // Define the desired size of the challenge set for each round
+        const SUBSET_SIZE = 6;
+        
+        // --- Full Game Bank (15 Pairs) ---
+        const FULL_GAME_BANK = [
+            // Maclaurin Series (Common)
+            { id: 1, series: "\\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n}}{(2n)!}", target: "\\cos(x)" },
+            { id: 2, series: "\\sum_{n=0}^{\\infty} \\frac{x^n}{n!}", target: "e^x" },
+            { id: 3, series: "\\sum_{n=0}^{\\infty} x^n", target: "\\frac{1}{1-x}" },
+            { id: 4, series: "\\sum_{n=1}^{\\infty} \\frac{(-1)^{n-1} x^n}{n}", target: "\\ln(1+x)" },
+            { id: 7, series: "\\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n+1}}{(2n+1)!}", target: "\\sin(x)" },
+            
+            // Open Forms (Common)
+            { id: 10, series: "x - \\frac{x^3}{3} + \\frac{x^5}{5} - \\frac{x^7}{7} + \\dots", target: "\\arctan(x)" },
+            { id: 11, series: "1 - x + x^2 - x^3 + x^4 - \\dots", target: "\\frac{1}{1+x}" },
+            { id: 12, series: "x + \\frac{x^2}{2} + \\frac{x^3}{3} + \\frac{x^4}{4} + \\dots", target: "-\\ln(1-x)" },
+            
+            // Series with Substitution/Manipulation
+            { id: 8, series: "\\sum_{n=0}^{\\infty} \\frac{x^{2n}}{n!}", target: "e^{x^2}" },
+            { id: 15, series: "x^2 - \\frac{x^4}{2} + \\frac{x^6}{3} - \\frac{x^8}{4} + \\dots", target: "\\ln(1+x^2)" },
 
-        const TARGET_PAIRS = [
-            { id: 'A', content: "\\cos(x)" },
-            { id: 'B', content: "e^x" },
-            { id: 'C', content: "\\frac{1}{1-x}" },
-            { id: 'D', content: "\\ln(1+x)" },
-            { id: 'E', content: "-1" }, // Value of cos(\pi)
-            { id: 'F', content: "\\frac{1}{2-x}" }, // Function for Taylor at a=1
-        ];
+            // Taylor Series (Non-zero center)
+            { id: 6, series: "\\sum_{n=0}^{\\infty} (x-1)^n", target: "\\frac{1}{2-x}" }, // Centered at a=1
+            { id: 13, series: "\\sum_{n=0}^{\\infty} \\frac{(x-2)^n}{3^{n+1}}", target: "\\frac{1}{3-x}" }, // Centered at a=2
 
+            // Series for a specific value
+            { id: 5, series: "1 - \\frac{\\pi^2}{2!} + \\frac{\\pi^4}{4!} - \\frac{\\pi^6}{6!} + \\dots", target: "-1" }, // cos(\pi)
+            { id: 9, series: "\\sum_{n=0}^{\\infty} \\frac{(-1)^n}{n!}", target: "\\frac{1}{e}" }, // e^x at x=-1
+            { id: 14, series: "\\sum_{n=0}^{\\infty} \\frac{1}{n!} \\cdot \\left(\\frac{1}{2}\\right)^n", target: "\\sqrt{e}" }, // e^x at x=1/2
+        ];
+        
         let correctMatches = 0;
-        const totalMatches = SERIES_PAIRS.length;
+        let currentGamePairs = []; // Stores the 6 pairs for the current round
 
-        // Utility function to shuffle an array
+        // Utility function to shuffle an array (Fisher-Yates)
         const shuffleArray = (array) => {
             for (let i = array.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
                 [array[i], array[j]] = [array[j], array[i]];
             }
+            return array;
+        };
+
+        // Utility function to select a random subset of N items
+        const selectRandomSubset = (arr, size) => {
+            // Shuffle the full bank and slice off the first 'size' elements
+            return shuffleArray([...arr]).slice(0, size);
         };
 
         // --- DOM Generation & Rendering ---
 
         const renderMath = (element, math) => {
             try {
+                // KaTeX render function
                 katex.render(math, element, {
                     throwOnError: false,
                     displayMode: true,
@@ -169,11 +183,9 @@
             card.className = 'card series-card text-lg font-medium select-none';
             card.draggable = true;
             card.id = `series-${item.id}`;
-            card.dataset.correctTargetId = item.correctTargetId;
+            card.dataset.correctTargetId = item.id; // Match ID to the target ID
             
-            // Render the series formula
             renderMath(card, item.series);
-
             card.addEventListener('dragstart', handleDragStart);
             return card;
         };
@@ -182,10 +194,9 @@
             const card = document.createElement('div');
             card.className = 'card function-card text-lg font-medium';
             card.id = `target-${item.id}`;
-            card.dataset.targetId = item.id;
-
-            // Render the function/value
-            renderMath(card, item.content);
+            card.dataset.targetId = item.id; // Match target ID to the series ID
+            
+            renderMath(card, item.target);
             
             card.addEventListener('dragover', handleDragOver);
             card.addEventListener('drop', handleDrop);
@@ -193,17 +204,20 @@
         };
 
         const drawCards = () => {
+            // 1. Select the random subset for this game
+            currentGamePairs = selectRandomSubset(FULL_GAME_BANK, SUBSET_SIZE);
+            
+            // 2. Separate series and targets for display
+            const seriesToDisplay = shuffleArray([...currentGamePairs]);
+            const targetsToDisplay = shuffleArray([...currentGamePairs]);
+            
             const seriesColumn = document.getElementById('series-column');
             const functionColumn = document.getElementById('function-column');
             seriesColumn.innerHTML = '<h2 class="text-2xl font-bold text-red-600 mb-4 border-b pb-2">Series (Drag)</h2>';
             functionColumn.innerHTML = '<h2 class="text-2xl font-bold text-blue-600 mb-4 border-b pb-2">Function / Value (Drop)</h2>';
 
-            // Shuffle both arrays to ensure random placement
-            shuffleArray(SERIES_PAIRS);
-            shuffleArray(TARGET_PAIRS);
-
-            SERIES_PAIRS.forEach(item => seriesColumn.appendChild(createSeriesCard(item)));
-            TARGET_PAIRS.forEach(item => functionColumn.appendChild(createFunctionCard(item)));
+            seriesToDisplay.forEach(item => seriesColumn.appendChild(createSeriesCard(item)));
+            targetsToDisplay.forEach(item => functionColumn.appendChild(createFunctionCard(item)));
             
             updateScoreDisplay();
         };
@@ -221,7 +235,7 @@
         }
 
         function handleDragOver(e) {
-            e.preventDefault(); // Necessary to allow dropping
+            e.preventDefault();
             e.dataTransfer.dropEffect = 'move';
         }
 
@@ -236,15 +250,15 @@
 
             seriesCard.classList.remove('dragging');
 
-            const correctTargetId = seriesCard.dataset.correctTargetId;
-            const droppedTargetId = dropTarget.dataset.targetId;
+            const correctTargetId = parseInt(seriesCard.dataset.correctTargetId);
+            const droppedTargetId = parseInt(dropTarget.dataset.targetId);
 
-            // Check for correct match
+            // Check for correct match (IDs must match)
             if (correctTargetId === droppedTargetId) {
                 // Correct Match Logic
                 
                 // 1. Move the series card visually inside the function card
-                dropTarget.innerHTML = ''; // Clear existing content (the function)
+                dropTarget.innerHTML = ''; 
                 dropTarget.appendChild(seriesCard);
                 
                 // 2. Lock both cards
@@ -261,7 +275,7 @@
                 updateScoreDisplay();
 
                 // 4. Check for win condition
-                if (correctMatches === totalMatches) {
+                if (correctMatches === SUBSET_SIZE) {
                     showWinMessage();
                 }
             } else {
@@ -276,7 +290,7 @@
         // --- Game Flow and Status ---
 
         const updateScoreDisplay = () => {
-            document.getElementById('score-display').textContent = `Matches: ${correctMatches} / ${totalMatches}`;
+            document.getElementById('score-display').textContent = `Matches: ${correctMatches} / ${SUBSET_SIZE}`;
         };
 
         const showWinMessage = () => {
@@ -286,7 +300,7 @@
         window.resetGame = () => {
             correctMatches = 0;
             document.getElementById('win-message').classList.add('hidden');
-            drawCards();
+            drawCards(); // Starts a new round with a new random subset
         }
 
         // Initialize the game on page load
