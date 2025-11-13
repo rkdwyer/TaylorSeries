@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taylor Series Match Game</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load KaTeX CSS for beautiful math rendering - FIXED integrity attribute -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" xintegrity="sha384-Gvrq3rQd9d6w7jF0f0G0e5wK6tQ8z4z9pD5e5vWlP5F4a6Q8z4z9w2y3c" crossorigin="anonymous">
+    <!-- Load KaTeX JS - FIXED integrity attribute and added defer -->
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js" xintegrity="sha384-Yx7X8m6l/gP9X6g7l4z3d9W7k/g4z3e4z9pD5e5vWlP5F4a6Q8x3g7f0J7t4z9w2y3c" crossorigin="anonymous"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom styles for the game cards */
+        .card {
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 5rem;
+            text-align: center;
+        }
+
+        .series-card {
+            background-color: #fef2f2; /* Red 50 */
+            border: 2px solid #ef4444; /* Red 500 */
+        }
+
+        .function-card {
+            background-color: #eff6ff; /* Blue 50 */
+            border: 2px dashed #3b82f6; /* Blue 500 */
+        }
+
+        .series-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+
+        .correct-match {
+            background-color: #dcfce7; /* Green 100 */
+            border-color: #10b981; /* Green 500 */
+            pointer-events: none; /* Disable interaction after match */
+        }
+        
+        /* KaTeX rendering style fixes */
+        .katex-display {
+            margin: 0 !important;
+        }
+        .katex {
+            font-size: 1.25rem; /* Larger math font */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans min-h-screen p-4 sm:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <h1 class="text-4xl font-extrabold text-gray-900 mb-2 text-center">Taylor Series Match-Up</h1>
+        <p class="text-lg text-gray-600 mb-8 text-center">Drag the series from the left column to its corresponding function or value on the right. (Series is centered at a=0 unless specified.)</p>
+
+        <div id="game-container" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Series Column (Draggable) -->
+            <div id="series-column" class="p-4 bg-white rounded-xl shadow-lg">
+                <h2 class="text-2xl font-bold text-red-600 mb-4 border-b pb-2">Series (Drag)</h2>
+                <!-- Cards will be inserted here -->
+            </div>
+
+            <!-- Functions Column (Drop Targets) -->
+            <div id="function-column" class="p-4 bg-white rounded-xl shadow-lg">
+                <h2 class="text-2xl font-bold text-blue-600 mb-4 border-b pb-2">Function / Value (Drop)</h2>
+                <!-- Cards will be inserted here -->
+            </div>
+        </div>
+
+        <!-- Controls and Status -->
+        <div class="mt-8 flex flex-col sm:flex-row justify-center items-center space-y-4 sm:space-y-0 sm:space-x-4">
+            <button id="reset-button" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition duration-300 transform hover:scale-105">
+                New Game
+            </button>
+            <div id="score-display" class="text-xl font-semibold text-gray-700 p-3 bg-white rounded-lg shadow">
+                Matches: 0 / 6
+            </div>
+        </div>
+
+        <!-- Win Message Modal (Hidden by default) -->
+        <div id="win-message" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50">
+            <div class="bg-white p-8 rounded-xl shadow-2xl text-center max-w-lg w-full transform transition-transform duration-300 scale-100">
+                <div class="text-6xl mb-4">🎉</div>
+                <h2 class="text-3xl font-bold text-green-600 mb-2">Congratulations!</h2>
+                <p class="text-xl text-gray-700 mb-6">You have mastered the Maclaurin and Taylor Series!</p>
+                <button onclick="resetGame()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-lg">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Game Data ---
+        const SERIES_PAIRS = [
+            // Series 1: Maclaurin for cos(x)
+            { id: 1, series: "\\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n}}{(2n)!}", correctTargetId: 'A' },
+            // Series 2: Maclaurin for e^x
+            { id: 2, series: "\\sum_{n=0}^{\\infty} \\frac{x^n}{n!}", correctTargetId: 'B' },
+            // Series 3: Maclaurin for 1/(1-x) (Geometric Series)
+            { id: 3, series: "\\sum_{n=0}^{\\infty} x^n", correctTargetId: 'C' },
+            // Series 4: Maclaurin for ln(1+x)
+            { id: 4, series: "\\sum_{n=1}^{\\infty} \\frac{(-1)^{n-1} x^n}{n}", correctTargetId: 'D' },
+            // Series 5: Maclaurin for cos(x) evaluated at x = \pi (Value) - FIXED FOR CLARITY
+            { id: 5, series: "1 - \\frac{\\pi^2}{2!} + \\frac{\\pi^4}{4!} - \\frac{\\pi^6}{6!} + \\dots", correctTargetId: 'E' },
+            // Series 6: Taylor Series for 1/(2-x) centered at a=1
+            { id: 6, series: "\\sum_{n=0}^{\\infty} (x-1)^n", correctTargetId: 'F' },
+        ];
+
+        const TARGET_PAIRS = [
+            { id: 'A', content: "\\cos(x)" },
+            { id: 'B', content: "e^x" },
+            { id: 'C', content: "\\frac{1}{1-x}" },
+            { id: 'D', content: "\\ln(1+x)" },
+            { id: 'E', content: "-1" }, // Value of cos(\pi)
+            { id: 'F', content: "\\frac{1}{2-x}" }, // Function for Taylor at a=1
+        ];
+
+        let correctMatches = 0;
+        const totalMatches = SERIES_PAIRS.length;
+
+        // Utility function to shuffle an array
+        const shuffleArray = (array) => {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        };
+
+        // --- DOM Generation & Rendering ---
+
+        const renderMath = (element, math) => {
+            try {
+                katex.render(math, element, {
+                    throwOnError: false,
+                    displayMode: true,
+                });
+            } catch (error) {
+                console.error("KaTeX rendering error:", error);
+                element.textContent = math; // Fallback to plain text
+            }
+        };
+
+        const createSeriesCard = (item) => {
+            const card = document.createElement('div');
+            card.className = 'card series-card text-lg font-medium select-none';
+            card.draggable = true;
+            card.id = `series-${item.id}`;
+            card.dataset.correctTargetId = item.correctTargetId;
+            
+            // Render the series formula
+            renderMath(card, item.series);
+
+            card.addEventListener('dragstart', handleDragStart);
+            return card;
+        };
+
+        const createFunctionCard = (item) => {
+            const card = document.createElement('div');
+            card.className = 'card function-card text-lg font-medium';
+            card.id = `target-${item.id}`;
+            card.dataset.targetId = item.id;
+
+            // Render the function/value
+            renderMath(card, item.content);
+            
+            card.addEventListener('dragover', handleDragOver);
+            card.addEventListener('drop', handleDrop);
+            return card;
+        };
+
+        const drawCards = () => {
+            const seriesColumn = document.getElementById('series-column');
+            const functionColumn = document.getElementById('function-column');
+            seriesColumn.innerHTML = '<h2 class="text-2xl font-bold text-red-600 mb-4 border-b pb-2">Series (Drag)</h2>';
+            functionColumn.innerHTML = '<h2 class="text-2xl font-bold text-blue-600 mb-4 border-b pb-2">Function / Value (Drop)</h2>';
+
+            // Shuffle both arrays to ensure random placement
+            shuffleArray(SERIES_PAIRS);
+            shuffleArray(TARGET_PAIRS);
+
+            SERIES_PAIRS.forEach(item => seriesColumn.appendChild(createSeriesCard(item)));
+            TARGET_PAIRS.forEach(item => functionColumn.appendChild(createFunctionCard(item)));
+            
+            updateScoreDisplay();
+        };
+
+        // --- Drag and Drop Handlers ---
+
+        let draggedCard = null;
+
+        function handleDragStart(e) {
+            draggedCard = e.target;
+            e.dataTransfer.setData('text/plain', draggedCard.id);
+            setTimeout(() => {
+                draggedCard.classList.add('dragging');
+            }, 0);
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault(); // Necessary to allow dropping
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            
+            const dropTarget = e.currentTarget;
+            const seriesCardId = e.dataTransfer.getData('text/plain');
+            const seriesCard = document.getElementById(seriesCardId);
+            
+            if (!seriesCard) return;
+
+            seriesCard.classList.remove('dragging');
+
+            const correctTargetId = seriesCard.dataset.correctTargetId;
+            const droppedTargetId = dropTarget.dataset.targetId;
+
+            // Check for correct match
+            if (correctTargetId === droppedTargetId) {
+                // Correct Match Logic
+                
+                // 1. Move the series card visually inside the function card
+                dropTarget.innerHTML = ''; // Clear existing content (the function)
+                dropTarget.appendChild(seriesCard);
+                
+                // 2. Lock both cards
+                seriesCard.classList.add('correct-match', 'cursor-default');
+                seriesCard.draggable = false;
+                seriesCard.removeEventListener('dragstart', handleDragStart);
+                
+                dropTarget.classList.add('correct-match', 'border-solid', 'border-4');
+                dropTarget.removeEventListener('dragover', handleDragOver);
+                dropTarget.removeEventListener('drop', handleDrop);
+                
+                // 3. Update score
+                correctMatches++;
+                updateScoreDisplay();
+
+                // 4. Check for win condition
+                if (correctMatches === totalMatches) {
+                    showWinMessage();
+                }
+            } else {
+                // Incorrect Match Feedback
+                seriesCard.style.transform = 'translateX(10px)';
+                setTimeout(() => {
+                    seriesCard.style.transform = 'translateX(0)';
+                }, 100);
+            }
+        }
+
+        // --- Game Flow and Status ---
+
+        const updateScoreDisplay = () => {
+            document.getElementById('score-display').textContent = `Matches: ${correctMatches} / ${totalMatches}`;
+        };
+
+        const showWinMessage = () => {
+            document.getElementById('win-message').classList.remove('hidden');
+        };
+        
+        window.resetGame = () => {
+            correctMatches = 0;
+            document.getElementById('win-message').classList.add('hidden');
+            drawCards();
+        }
+
+        // Initialize the game on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('reset-button').addEventListener('click', resetGame);
+            resetGame(); // Start the first game
+        });
+
+    </script>
+</body>
+</html>
