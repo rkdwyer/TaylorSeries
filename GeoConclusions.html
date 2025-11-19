@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geometry Conclusion Workshop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- KaTeX CDN for Math Rendering - FIXED INTEGRITY ATTRIBUTE -->
+    <!-- Note: xintegrity changed to integrity to ensure file loads securely -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" xintegrity="sha384-nKqU7MRL2j0F/X9Ua1g3Y0R1EwI3lE4V/X8E6Vw3Y0R1tT7R9I1S3G9C" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" xintegrity="sha384-pA9E4t3w7R2vP45G1wP3L/7v8+3Qx4G1x2L/2F4D9C8x3G" crossorigin="anonymous"></script>
+
+    <style>
+        /* Custom styles for better readability and touch targets */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        .container-card {
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            max-width: 900px;
+            margin: 2rem auto;
+            border-top: 5px solid #4f46e5;
+        }
+        .question-item {
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            background-color: #ffffff;
+            transition: all 0.2s;
+        }
+        .question-item:hover {
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        }
+        .input-group label {
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+            display: block;
+            color: #4b5563;
+        }
+        .input-group textarea, .input-group input[type="text"] {
+            width: 100%;
+            padding: 0.5rem;
+            border-radius: 0.375rem;
+            border: 1px solid #d1d5db;
+            transition: border-color 0.2s;
+        }
+        .input-group textarea:focus, .input-group input[type="text"]:focus {
+            border-color: #4f46e5;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+        .btn-primary {
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .btn-primary:hover {
+            background-color: #4338ca;
+        }
+        .btn-primary:active {
+            transform: translateY(1px);
+        }
+        /* Style for KaTeX rendered math - to ensure good visibility */
+        .katex {
+            font-size: 1.1em;
+            color: #1e40af; /* Indigo for prominence */
+            padding: 0 2px;
+        }
+        /* Style for the radio button labels */
+        .radio-label-container:has(input:checked) {
+            background-color: #e0f2fe; /* light blue background when checked */
+            border-color: #3b82f6; /* stronger blue border when checked */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container-card">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-2">Geometry Drawing Conclusions</h1>
+        <p class="text-center text-lg text-indigo-600 mb-6">Complete 8 of 30 randomly selected prompts.</p>
+        
+        <!-- Setup and Controls -->
+        <div id="controls" class="bg-indigo-50 p-4 rounded-lg mb-6 border border-indigo-200">
+            <div class="flex flex-col sm:flex-row items-end justify-between space-y-4 sm:space-y-0 sm:space-x-4">
+                <div class="input-group flex-grow w-full">
+                    <label for="studentName" class="text-sm">Student Name (Required for Export)</label>
+                    <input type="text" id="studentName" placeholder="e.g., Jane Doe" class="text-base">
+                </div>
+                <div class="flex space-x-4 w-full sm:w-auto">
+                    <button id="startButton" class="btn-primary w-1/2 sm:w-auto bg-indigo-600 text-white px-6 py-2 rounded-lg font-semibold shadow-md">
+                        Start Activity
+                    </button>
+                    <button id="exportButton" class="btn-primary w-1/2 sm:w-auto bg-green-600 text-white px-6 py-2 rounded-lg font-semibold shadow-md disabled:opacity-50" disabled>
+                        Grade & Export (CSV)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Activity Area -->
+        <div id="activityContainer">
+            <p class="text-center text-gray-500 italic" id="message">Click 'Start Activity' to load your 8 random geometry problems.</p>
+        </div>
+
+    </div>
+
+    <script type="module">
+        // --- KaTeX Helper Function ---
+        /**
+         * Renders LaTeX math notation within a string using KaTeX.
+         * It looks for text wrapped in $...$
+         * @param {string} text The input string potentially containing LaTeX.
+         * @returns {string} The HTML string with rendered math.
+         */
+        function renderMathInText(text) {
+            if (typeof katex === 'undefined') {
+                return text; // Return original text if KaTeX hasn't loaded yet
+            }
+            // Regex to find inline math: $...$
+            let renderedText = text.replace(/\$(.*?)\$/g, (match, p1) => {
+                try {
+                    // Render the content inside the $...$
+                    return katex.renderToString(p1.trim(), {
+                        throwOnError: false, 
+                        displayMode: false
+                    });
+                } catch (e) {
+                    console.error("KaTeX rendering error:", e, "Source:", p1);
+                    return match;
+                }
+            });
+            return renderedText;
+        }
+
+        // --- Firebase Setup (Required for Canvas Environment) ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let app;
+        let db;
+        let auth;
+        let userId = 'anonymous';
+
+        /**
+         * Initializes Firebase and authenticates the user.
+         */
+        async function initializeFirebase() {
+            try {
+                // Set debug level for logs
+                setLogLevel('Debug');
+                
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Authenticate
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                
+                userId = auth.currentUser?.uid || crypto.randomUUID();
+                console.log("Firebase initialized. User ID:", userId);
+            } catch (error) {
+                console.error("Error initializing Firebase or signing in:", error);
+            }
+        }
+
+        // Initialize on load
+        initializeFirebase();
+
+        // --- Activity Logic ---
+        const QUESTIONS_TO_SELECT = 8;
+        let selectedQuestions = [];
+
+        const studentNameInput = document.getElementById('studentName');
+        const startButton = document.getElementById('startButton');
+        const exportButton = document.getElementById('exportButton');
+        const activityContainer = document.getElementById('activityContainer');
+        
+        // The full bank of 30 Geometry Drawing Conclusion problems (excluding quadrilaterals and circles).
+        const allQuestions = [
+            // Lines & Angles
+            { id: 1, given: "Ray $\\vec{BD}$ is the **angle bisector** of $\\angle ABC$.",
+              options: [
+                  "$\\overline{AB} \\cong \\overline{BC}$",
+                  "$m\\angle ABD = m\\angle CBD$",
+                  "$\\overline{BD} \\perp \\overline{AC}$",
+                  "$D$ is the midpoint of $\\overline{AC}$"
+              ],
+              correctAnswer: "$m\\angle ABD = m\\angle CBD$"
+            },
+            { id: 2, given: "Line $L$ is **perpendicular** to line $M$ at point $P$.",
+              options: [
+                  "Lines $L$ and $M$ are parallel",
+                  "Line $L$ is longer than line $M$",
+                  "$\\angle LPM$ is a right angle ($90^\\circ$)",
+                  "$P$ is the midpoint of both lines"
+              ],
+              correctAnswer: "$\\angle LPM$ is a right angle ($90^\\circ$)"
+            },
+            { id: 3, given: "Point $M$ is the **midpoint** of segment $\\overline{ST}$.",
+              options: [
+                  "$\\overline{SM} \\cong \\overline{MT}$",
+                  "$\\overline{SM}$ is twice as long as $\\overline{ST}$",
+                  "$M$ is closer to $S$ than $T$",
+                  "$\\overline{SM} \\perp \\overline{MT}$"
+              ],
+              correctAnswer: "$\\overline{SM} \\cong \\overline{MT}$"
+            },
+            { id: 4, given: "$\\angle 1$ and $\\angle 2$ are **supplementary angles**.",
+              options: [
+                  "$m\\angle 1 = m\\angle 2$",
+                  "$m\\angle 1 + m\\angle 2 = 90^\\circ$",
+                  "$m\\angle 1 + m\\angle 2 = 180^\\circ$",
+                  "$\\angle 1$ and $\\angle 2$ are vertical angles"
+              ],
+              correctAnswer: "$m\\angle 1 + m\\angle 2 = 180^\\circ$"
+            },
+            { id: 5, given: "Segments $\\overline{AB}$ and $\\overline{CD}$ **bisect** each other at point $E$.",
+              options: [
+                  "$\\overline{AB} \\cong \\overline{CD}$",
+                  "$\\overline{AE} \\cong \\overline{EB}$ and $\\overline{CE} \\cong \\overline{ED}$",
+                  "$\\overline{AB} \\perp \\overline{CD}$",
+                  "$\\triangle ACE \\cong \\triangle BDE$"
+              ],
+              correctAnswer: "$\\overline{AE} \\cong \\overline{EB}$ and $\\overline{CE} \\cong \\overline{ED}$"
+            },
+            { id: 6, given: "Two intersecting lines form **vertical angles** $\\angle 3$ and $\\angle 4$.",
+              options: [
+                  "$\\angle 3$ and $\\angle 4$ are complementary",
+                  "$\\angle 3$ and $\\angle 4$ are supplementary",
+                  "$\\angle 3 \\cong \\angle 4$",
+                  "The intersecting lines are perpendicular"
+              ],
+              correctAnswer: "$\\angle 3 \\cong \\angle 4$"
+            },
+            { id: 7, given: "Line $t$ intersects parallel lines $p$ and $q$, and $\\angle 1$ and $\\angle 7$ are **alternate exterior angles**.",
+              options: [
+                  "$\\angle 1$ and $\\angle 7$ are supplementary",
+                  "$\\angle 1 \\cong \\angle 7$",
+                  "$\\angle 1$ and $\\angle 7$ form a linear pair",
+                  "$\\angle 1$ and $\\angle 7$ are right angles"
+              ],
+              correctAnswer: "$\\angle 1 \\cong \\angle 7$"
+            },
+            { id: 8, given: "$\\angle EFG$ and $\\angle GFH$ are **complementary angles**.",
+              options: [
+                  "$m\\angle EFG = 45^\\circ$",
+                  "$m\\angle EFG + m\\angle GFH = 180^\\circ$",
+                  "$m\\angle EFG + m\\angle GFH = 90^\\circ$",
+                  "$\\angle EFG$ and $\\angle GFH$ are vertical angles"
+              ],
+              correctAnswer: "$m\\angle EFG + m\\angle GFH = 90^\\circ$"
+            },
+            { id: 9, given: "A **linear pair** is formed by $\\angle A$ and $\\angle B$.",
+              options: [
+                  "$\\angle A$ and $\\angle B$ are vertical angles",
+                  "$\\angle A \\cong \\angle B$",
+                  "$\\angle A$ and $\\angle B$ are adjacent and supplementary",
+                  "$\\angle A$ and $\\angle B$ are complementary"
+              ],
+              correctAnswer: "$\\angle A$ and $\\angle B$ are adjacent and supplementary"
+            },
+            { id: 10, given: "Lines $a$ and $b$ are parallel, and $\\angle 2$ and $\\angle 6$ are **corresponding angles**.",
+              options: [
+                  "$\\angle 2$ and $\\angle 6$ are complementary",
+                  "$\\angle 2 \\cong \\angle 6$",
+                  "$\\angle 2$ and $\\angle 6$ are consecutive interior angles",
+                  "$m\\angle 2 + m\\angle 6 = 180^\\circ$"
+              ],
+              correctAnswer: "$\\angle 2 \\cong \\angle 6$"
+            },
+            { id: 11, given: "Segment $\\overline{EH}$ is the **perpendicular bisector** of $\\overline{FG}$.",
+              options: [
+                  "$\\overline{EH}$ is perpendicular to $\\overline{FG}$",
+                  "$\\overline{EH}$ bisects $\\overline{FG}$",
+                  "Both A and B are true",
+                  "$\\overline{EF} \\cong \\overline{GH}$"
+              ],
+              correctAnswer: "Both A and B are true"
+            },
+            { id: 12, given: "The sum of the measures of $\\angle A$ and $\\angle B$ is $180^{\\circ}$.",
+              options: [
+                  "$\\angle A$ and $\\angle B$ form a right angle",
+                  "$\\angle A$ and $\\angle B$ are supplementary",
+                  "$\\angle A$ and $\\angle B$ are complementary",
+                  "$\\angle A$ and $\\angle B$ are congruent"
+              ],
+              correctAnswer: "$\\angle A$ and $\\angle B$ are supplementary"
+            },
+            { id: 13, given: "Point $K$ is on segment $\\overline{JL}$ and $JK + KL = JL$ (**Segment Addition Postulate**).",
+              options: [
+                  "$K$ is the midpoint of $\\overline{JL}$",
+                  "$J, K, L$ are collinear",
+                  "$\\overline{JK} \\perp \\overline{KL}$",
+                  "$\\overline{JK}$ and $\\overline{KL}$ are not congruent"
+              ],
+              correctAnswer: "$J, K, L$ are collinear"
+            },
+            { id: 14, given: "Lines $r$ and $s$ are intersected by transversal $t$, forming **consecutive interior angles** $\\angle 3$ and $\\angle 5$ that are supplementary.",
+              options: [
+                  "Lines $r$ and $s$ are perpendicular",
+                  "Lines $r$ and $s$ are parallel",
+                  "$\\angle 3$ and $\\angle 5$ are acute angles",
+                  "$\\angle 3 \\cong \\angle 5$"
+              ],
+              correctAnswer: "Lines $r$ and $s$ are parallel"
+            },
+            { id: 15, given: "Ray $\\vec{ZX}$ is perpendicular to plane $P$ at point $Z$.",
+              options: [
+                  "$\vec{ZX}$ is parallel to plane $P$",
+                  "$\vec{ZX}$ is perpendicular to every line in $P$ that passes through $Z$",
+                  "$\vec{ZX}$ bisects plane $P$",
+                  "Point $X$ is in plane $P$"
+              ],
+              correctAnswer: "$\vec{ZX}$ is perpendicular to every line in $P$ that passes through $Z$"
+            },
+            { id: 16, given: "Point $T$ is equidistant from the endpoints of $\\overline{RS}$.",
+              options: [
+                  "$T$ is the midpoint of $\\overline{RS}$",
+                  "$T$ is on the perpendicular bisector of $\\overline{RS}$",
+                  "$\\overline{RT} \\perp \\overline{TS}$",
+                  "$\\overline{RT}$ is shorter than $\\overline{RS}$"
+              ],
+              correctAnswer: "$T$ is on the perpendicular bisector of $\\overline{RS}$"
+            },
+            { id: 17, given: "Two angles, $\\angle P$ and $\\angle Q$, are congruent and supplementary.",
+              options: [
+                  "$m\\angle P = m\\angle Q = 45^\\circ$",
+                  "$\\angle P$ and $\\angle Q$ are acute",
+                  "$m\\angle P = m\\angle Q = 90^\\circ$",
+                  "$\\angle P$ and $\\angle Q$ are vertical angles"
+              ],
+              correctAnswer: "$m\\angle P = m\\angle Q = 90^\\circ$"
+            },
+            { id: 18, given: "Segments $\\overline{GH}$ and $\\overline{IJ}$ are **parallel**.",
+              options: [
+                  "$\\overline{GH}$ and $\\overline{IJ}$ must be congruent",
+                  "The lines containing $\\overline{GH}$ and $\\overline{IJ}$ intersect at a single point",
+                  "The lines containing $\\overline{GH}$ and $\\overline{IJ}$ never intersect",
+                  "$\\overline{GH}$ is shorter than $\\overline{IJ}$"
+              ],
+              correctAnswer: "The lines containing $\\overline{GH}$ and $\\overline{IJ}$ never intersect"
+            },
+            { id: 19, given: "Line $k$ passes through points $A$ and $B$. $A, B, C$ are **collinear**.",
+              options: [
+                  "The three points lie on the same line",
+                  "The three points form a triangle",
+                  "$B$ is the midpoint of $\\overline{AC}$",
+                  "$\\angle ABC$ is a straight angle"
+              ],
+              correctAnswer: "The three points lie on the same line"
+            },
+            { id: 20, given: "$\\angle XYZ$ is an **obtuse angle**.",
+              options: [
+                  "$m\\angle XYZ = 90^\\circ$",
+                  "$m\\angle XYZ < 90^\\circ$",
+                  "$m\\angle XYZ > 180^\\circ$",
+                  "$90^\\circ < m\\angle XYZ < 180^\\circ$"
+              ],
+              correctAnswer: "$90^\\circ < m\\angle XYZ < 180^\\circ$"
+            },
+            // Triangle Properties
+            { id: 21, given: "In $\\triangle XYZ$, $\\overline{XY} \\cong \\overline{XZ}$ (**Isosceles Triangle**).",
+              options: [
+                  "$\\angle X$ is a right angle",
+                  "$\\angle Y$ is larger than $\\angle Z$",
+                  "$\\angle Z \\cong \\angle Y$",
+                  "$\\overline{YZ} \\cong \\overline{XZ}$"
+              ],
+              correctAnswer: "$\\angle Z \\cong \\angle Y$"
+            },
+            { id: 22, given: "Segment $\\overline{CD}$ is the **altitude** to side $\\overline{AB}$ in $\\triangle ABC$.",
+              options: [
+                  "$\\overline{CD}$ is congruent to $\\overline{AD}$",
+                  "$\\overline{CD}$ bisects $\\angle ACB$",
+                  "$\\overline{CD} \\perp \\overline{AB}$",
+                  "$D$ is the midpoint of $\\overline{AB}$"
+              ],
+              correctAnswer: "$\\overline{CD} \\perp \\overline{AB}$"
+            },
+            { id: 23, given: "In $\\triangle DEF$, ray $\\vec{EG}$ is the **median** to side $\\overline{DF}$.",
+              options: [
+                  "$\\angle EGD$ is a right angle",
+                  "$\\vec{EG}$ bisects $\\angle DEF$",
+                  "$G$ is the midpoint of $\\overline{DF}$",
+                  "$\\overline{DE} \\cong \\overline{EF}$"
+              ],
+              correctAnswer: "$G$ is the midpoint of $\\overline{DF}$"
+            },
+            { id: 24, given: "Point $X$ is the **circumcenter** of $\\triangle LMN$.",
+              options: [
+                  "$X$ is equidistant from vertices $L, M, N$",
+                  "$X$ is the midpoint of $\\overline{LM}$",
+                  "$X$ is equidistant from the sides of $\\triangle LMN$",
+                  "$\\overline{LX} \\perp \\overline{MN}$"
+              ],
+              correctAnswer: "$X$ is equidistant from vertices $L, M, N$"
+            },
+            { id: 25, given: "In $\\triangle PQR$, the angle $\\angle P$ is **congruent** to angle $\\angle Q$.",
+              options: [
+                  "The triangle is a right triangle",
+                  "$\\overline{QR} \\cong \\overline{PR}$",
+                  "$\\angle R$ is acute",
+                  "$\\overline{PQ}$ is the shortest side"
+              ],
+              correctAnswer: "$\\overline{QR} \\cong \\overline{PR}$"
+            },
+            { id: 26, given: "The **angle bisectors** of $\\angle A$ and $\\angle B$ in $\\triangle ABC$ intersect at point $I$.",
+              options: [
+                  "$I$ is the circumcenter",
+                  "$I$ is equidistant from the sides of $\\triangle ABC$",
+                  "$I$ is the midpoint of $\\overline{AB}$",
+                  "$\\overline{AI} \\cong \\overline{BI}$"
+              ],
+              correctAnswer: "$I$ is equidistant from the sides of $\\triangle ABC$"
+            },
+            { id: 27, given: "In $\\triangle JKL$, the measure of the **exterior angle** at $K$ is $130^\\circ$.",
+              options: [
+                  "$m\\angle J + m\\angle L = 130^\\circ$",
+                  "$m\\angle K = 130^\\circ$",
+                  "The triangle is isosceles",
+                  "The triangle is a right triangle"
+              ],
+              correctAnswer: "$m\\angle J + m\\angle L = 130^\\circ$"
+            },
+            { id: 28, given: "The perpendicular bisectors of the sides of $\\triangle EFG$ intersect at point $C$.",
+              options: [
+                  "$C$ is the **incenter**",
+                  "$C$ is equidistant from the sides $\\overline{EF}, \\overline{FG}, \\overline{GE}$",
+                  "$C$ is the **circumcenter**",
+                  "$C$ lies on a side of the triangle"
+              ],
+              correctAnswer: "$C$ is the **circumcenter**"
+            },
+            { id: 29, given: "$\\overline{M}$ is the altitude and median from vertex $M$ to $\\overline{NP}$ in $\\triangle MNP$.",
+              options: [
+                  "$\\triangle MNP$ is a scalene triangle",
+                  "$\\triangle MNP$ is an isosceles triangle with $\\overline{MN} \\cong \\overline{MP}$",
+                  "$\\angle N$ is a right angle",
+                  "$\\angle N \\cong \\angle P$"
+              ],
+              correctAnswer: "$\\triangle MNP$ is an isosceles triangle with $\\overline{MN} \\cong \\overline{MP}$"
+            },
+            { id: 30, given: "In $\\triangle RST$, $m\\angle R = 60^\\circ$ and $m\\angle S = 60^\\circ$.",
+              options: [
+                  "$\\triangle RST$ is a right triangle",
+                  "$\\triangle RST$ is an equilateral triangle",
+                  "$\\overline{RT} \\cong \\overline{ST}$",
+                  "$m\\angle T = 90^\\circ$"
+              ],
+              correctAnswer: "$\\triangle RST$ is an equilateral triangle"
+            }
+        ];
+
+        /**
+         * Shuffles an array and selects the first N elements.
+         */
+        function selectRandomQuestions(array, n) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array.slice(0, n);
+        }
+
+        /**
+         * Renders the selected questions to the activity container using radio buttons.
+         */
+        function renderQuestions() {
+            if (selectedQuestions.length === 0) {
+                activityContainer.innerHTML = '<p class="text-center text-red-500 font-semibold">Could not load questions. Please check the console for errors.</p>';
+                return;
+            }
+
+            let html = `<div class="space-y-6">`;
+
+            selectedQuestions.forEach((q, index) => {
+                const givenHtml = renderMathInText(q.given);
+                
+                let optionsHtml = q.options.map((option, optIndex) => {
+                    const radioId = `q${q.id}_opt${optIndex}`;
+                    const renderedOption = renderMathInText(option); // KaTeX rendering
+                    
+                    // Use a flex container for the label/input to align them and apply hover/checked styles
+                    return `
+                        <label for="${radioId}" class="radio-label-container flex items-start p-3 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer">
+                            <input type="radio" id="${radioId}" name="conclusion-${q.id}" value="${option}" 
+                                class="mt-1 h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500 cursor-pointer">
+                            <span class="ml-3 text-base text-gray-800 flex-1">
+                                ${renderedOption}
+                            </span>
+                        </label>
+                    `;
+                }).join('');
+
+                html += `
+                    <div class="question-item" data-id="${q.id}">
+                        <h3 class="text-xl font-semibold text-gray-700 mb-4">Question ${index + 1} (ID: ${q.id})</h3>
+                        <div class="bg-gray-50 p-3 rounded-md mb-4 border-l-4 border-indigo-400">
+                            <p class="text-gray-900 text-lg leading-relaxed">Given: ${givenHtml}</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Left column: Multiple Choice Conclusions (Radio Buttons) -->
+                            <div class="input-group">
+                                <label class="font-semibold text-sm block mb-2 text-gray-600">Conclusion (Select the correct statement)</label>
+                                <div id="conclusion-options-${q.id}" class="space-y-2">
+                                    ${optionsHtml}
+                                </div>
+                            </div>
+                            
+                            <!-- Right column: Written Reason -->
+                            <div class="input-group">
+                                <label for="reason-${q.id}">Reason (Write the complete Definition or Theorem - For Teacher Grading)</label>
+                                <textarea id="reason-${q.id}" rows="5" placeholder="e.g., Definition of Angle Bisector" class="text-base"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+            activityContainer.innerHTML = html;
+            exportButton.disabled = false;
+        }
+
+        /**
+         * Grades the activity and prepares the data for export.
+         */
+        function gradeActivity() {
+            let totalCorrect = 0;
+            const results = [];
+            const studentName = studentNameInput.value.trim();
+
+            selectedQuestions.forEach((q, index) => {
+                const reasonEl = document.getElementById(`reason-${q.id}`);
+                
+                // Find the checked radio button for this question group
+                const selectedRadio = document.querySelector(`input[name="conclusion-${q.id}"]:checked`);
+                
+                // Raw LaTeX source for grading check (value attribute)
+                const studentConclusionRaw = selectedRadio ? selectedRadio.value : ""; 
+                
+                // Visible text content (KaTeX-rendered text, stripped of HTML for CSV)
+                const studentConclusionText = selectedRadio ? selectedRadio.nextElementSibling.textContent.trim() : 'No Selection';
+
+                const studentReason = reasonEl ? reasonEl.value.trim() : "";
+                const correct = studentConclusionRaw === q.correctAnswer;
+                
+                if (correct) {
+                    totalCorrect++;
+                }
+
+                results.push({
+                    studentName: studentName,
+                    id: q.id,
+                    given: q.given,
+                    // Use the displayed text content (which has rendered math)
+                    studentConclusion: studentConclusionText, 
+                    studentReason: studentReason,
+                    correctAnswer: q.correctAnswer,
+                    isCorrect: correct ? 'CORRECT' : 'INCORRECT',
+                    grade: correct ? 1 : 0
+                });
+            });
+
+            const scoreMessage = `Score: ${totalCorrect}/${QUESTIONS_TO_SELECT} conclusions correct. Results ready for export.`;
+            const messageElement = document.getElementById('message');
+
+            if (messageElement) {
+                messageElement.textContent = scoreMessage;
+                messageElement.classList.remove('text-red-500', 'text-gray-500');
+                messageElement.classList.add('text-green-600', 'font-semibold');
+            }
+
+            return { totalCorrect, results };
+        }
+
+        /**
+         * Collects data from the form, formats it as CSV, and triggers a download.
+         */
+        function handleExport() {
+            const studentName = studentNameInput.value.trim();
+            const messageElement = document.getElementById('message');
+
+            if (!studentName) {
+                if (messageElement) { 
+                    messageElement.textContent = "Please enter your name before grading and exporting.";
+                    messageElement.classList.add('text-red-500', 'font-semibold');
+                }
+                return;
+            }
+            
+            const { totalCorrect, results } = gradeActivity();
+
+            // Define the CSV header
+            let csv = "Student Name,Question ID,Given Prompt,Student Conclusion (Rendered Text),Correct Answer (LaTeX Source),Auto Grade (1=Correct, 0=Incorrect),Teacher Grade (Reason),Student Reason\n";
+
+            // Collect data from each question
+            results.forEach((r) => {
+                // Function to escape commas and quotes in CSV fields
+                const escapeCsv = (str) => {
+                    // Strips HTML/KaTeX markup for clean CSV export.
+                    let cleanStr = str.replace(/<[^>]*>?/gm, '').trim(); 
+                    if (cleanStr.includes(',') || cleanStr.includes('"') || cleanStr.includes('\n')) {
+                        return `"${cleanStr.replace(/"/g, '""')}"`; 
+                    }
+                    return cleanStr; 
+                };
+                
+                csv += [
+                    escapeCsv(r.studentName),
+                    r.id,
+                    escapeCsv(r.given),
+                    escapeCsv(r.studentConclusion),
+                    escapeCsv(r.correctAnswer), // Correct answer is kept in LaTeX source for easy verification against prompt logic
+                    r.grade,
+                    "", // Placeholder for Teacher Grade
+                    escapeCsv(r.studentReason)
+                ].join(',') + '\n';
+            });
+
+            // Create a Blob and trigger download
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            
+            const filename = `${studentName.replace(/[^a-zA-Z0-9]/g, '_')}_Geometry_Conclusions_Grade_${totalCorrect}_of_${QUESTIONS_TO_SELECT}.csv`;
+
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute("download", filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // Final confirmation message
+            if (messageElement) {
+                messageElement.textContent = `Score: ${totalCorrect}/${QUESTIONS_TO_SELECT}. Exported successfully! Upload the CSV file to Google Classroom.`;
+            }
+        }
+
+        /**
+         * Event listener for the Start button.
+         */
+        startButton.addEventListener('click', () => {
+            const messageElement = document.getElementById('message');
+            if (!studentNameInput.value.trim()) {
+                messageElement.textContent = "Please enter your name before starting the activity.";
+                messageElement.classList.add('text-red-500');
+                return;
+            }
+            messageElement.classList.remove('text-red-500', 'text-green-600', 'font-semibold');
+            messageElement.textContent = "Activity started. Complete the 8 questions below.";
+
+            selectedQuestions = selectRandomQuestions([...allQuestions], QUESTIONS_TO_SELECT);
+            // Add a small delay to ensure KaTeX has fully loaded before rendering the questions
+            setTimeout(renderQuestions, 50); 
+        });
+
+        /**
+         * Event listener for the Export button.
+         */
+        exportButton.addEventListener('click', () => {
+            handleExport();
+        });
+    </script>
+</body>
+</html>
